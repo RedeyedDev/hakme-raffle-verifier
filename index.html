@@ -2,91 +2,293 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
 <title>Hak Me Raffle Verifier</title>
 <meta name="description" content="Recompute any Hak Me raffle draw yourself: seed commitment, drand beacon, ticket list, every winner.">
+<meta name="theme-color" content="#0b0c12">
+<link rel="icon" type="image/png" href="./assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Tektur:wght@500;700;800;900&display=swap">
 <style>
   :root {
-    --bg: #0b0e14; --panel: #131824; --line: #232b3b; --text: #e6e9f0; --muted: #8a93a6;
-    --accent: #51eaff; --ok: #3ddc97; --bad: #ff5c7a; --warn: #ffc857; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  }
-  @media (prefers-color-scheme: light) {
-    :root { --bg: #f6f7fb; --panel: #ffffff; --line: #e1e5ee; --text: #151a24; --muted: #5b6475; --accent: #0a84a8; --ok: #13875a; --bad: #c8284a; --warn: #9a6500; }
+    --bg: #0b0c12; --deep: #0d0e16; --surface: #151722; --surface2: #1c1f2d; --line: #2a2d42; --line2: #3a3e5a;
+    --text: #eef0ff; --muted: #a6a9c6; --dim: #717595;
+    --cyan: #4ae3ff; --cyan-d: #14788c; --pink: #e761ff; --pink-d: #7c2390; --violet: #b29dff; --violet-d: #5b46b0;
+    --green: #4dffa0; --green-d: #1c8a52; --gold: #ffcf4a; --gold-d: #9a7410; --red: #ff4d6d; --red-d: #96203a; --ink: #0b0c12;
+    --neon: linear-gradient(100deg, #4ae3ff 0%, #b29dff 48%, #e761ff 100%);
+    --display: 'Tektur', 'Arial Narrow', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --out: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --c: var(--cyan);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
-  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  h1 { font-size: 22px; margin: 0; }
-  h2 { font-size: 16px; margin: 28px 0 10px; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 15px/1.55 var(--body); overflow-x: hidden;
+    background-image: linear-gradient(rgba(74,227,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(74,227,255,.035) 1px, transparent 1px); background-size: 44px 44px; }
+  a { color: var(--cyan); }
+  button { font: inherit; color: inherit; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
+
+  /* ── hero ── */
+  .hero { position: relative; overflow: hidden; padding: calc(14px + env(safe-area-inset-top)) 0 96px; border-bottom: 1px solid var(--line);
+    background: radial-gradient(820px 440px at 86% 0%, rgba(231,97,255,.22), transparent 62%), radial-gradient(700px 480px at 4% 100%, rgba(74,227,255,.18), transparent 60%), var(--bg); }
+  #rain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .28; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, #000 20%, transparent 94%); mask-image: linear-gradient(180deg, #000 20%, transparent 94%); }
+  .hero .wrap { position: relative; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { height: 42px; width: auto; filter: drop-shadow(0 0 14px rgba(231,97,255,.55)); }
+  .brand b { font: 800 19px/1 var(--display); letter-spacing: 1px; white-space: nowrap; }
+  .brand span { font: 700 10.5px/1 var(--mono); letter-spacing: 2px; color: var(--cyan); padding: 4px 6px; border: 1px solid var(--cyan-d); border-radius: 6px; text-transform: uppercase; }
+  .seg { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(11,12,18,.7); border: 1px solid var(--line); }
+  .seg button { background: none; border: 0; border-radius: 8px; padding: 7px 10px; cursor: pointer; font: 700 11.5px/1 var(--mono); letter-spacing: 1px; color: var(--dim); }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed='true'] { background: var(--neon); color: var(--ink); }
+  .hero-main { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: center; gap: 34px; margin-top: 34px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 700 12px/1.3 var(--mono); letter-spacing: 1.4px; text-transform: uppercase; color: var(--green); }
+  .eyebrow::before { content: '>'; color: var(--dim); }
+  .eyebrow::after { content: ''; flex: none; width: 8px; height: 15px; background: var(--green); animation: blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  h1 { margin: 14px 0 12px; font: 900 clamp(36px, 8vw, 62px)/.98 var(--display); letter-spacing: .5px; text-transform: uppercase; }
+  h1 em { font-style: normal; background: var(--neon); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 22px rgba(178,157,255,.45)); }
+  .lead { margin: 0; max-width: 540px; font-size: 15.5px; line-height: 1.55; color: var(--muted); }
+  .hero-art { position: relative; }
+  .term { position: relative; border-radius: 16px; background: var(--deep); border: 1px solid var(--line2); box-shadow: 0 30px 70px rgba(0,0,0,.6), 0 0 0 1px rgba(74,227,255,.08), 0 0 60px rgba(178,157,255,.18); min-width: 0; }
+  .term-bar { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); font: 700 11px/1 var(--mono); color: var(--dim); letter-spacing: .5px; }
+  .term-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--red); } .term-bar i + i { background: var(--gold); } .term-bar i + i + i { background: var(--green); }
+  .term-bar span { margin-left: 8px; }
+  .term-bar em { margin-left: auto; font-style: normal; color: var(--green); }
+  .log { padding: 12px 14px 14px; font: 500 12.5px/1.75 var(--mono); color: var(--green); height: 116px; overflow: hidden; }
+  .log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log .d { color: var(--dim); } .log .p { color: var(--pink); } .log .y { color: var(--gold); }
+  .coin { position: absolute; right: -22px; top: -44px; width: 96px; height: 96px; z-index: 2; pointer-events: none; filter: drop-shadow(0 10px 18px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(255,207,74,.35)); animation: bob 5s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-10px) rotate(6deg); } }
+
+  /* ── panels / form ── */
+  .panel { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; min-width: 0; }
+  .form { margin-top: -62px; border-color: var(--line2); box-shadow: 0 20px 44px rgba(0,0,0,.5), 0 0 40px rgba(74,227,255,.07); }
+  .fields { display: grid; grid-template-columns: minmax(0, 1fr) 190px auto; gap: 10px; }
+  label.f { display: block; min-width: 0; }
+  label.f span { display: block; margin: 0 0 6px 2px; font: 700 10.5px/1 var(--mono); letter-spacing: 1.4px; text-transform: uppercase; color: var(--dim); }
+  input, textarea { display: block; width: 100%; min-width: 0; background: var(--deep); color: var(--text); border: 1px solid var(--line2); border-radius: 12px; padding: 0 14px; height: 52px; font: 500 14px/1 var(--mono); outline: none; transition: border-color .15s, box-shadow .15s; }
+  input:focus, textarea:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(74,227,255,.22); }
+  input::placeholder, textarea::placeholder { color: var(--dim); }
+  textarea { height: auto; min-height: 120px; padding: 12px 14px; font-size: 12px; line-height: 1.5; resize: vertical; }
+  .btn { align-self: end; height: 52px; padding: 0 26px; border: 0; border-radius: 12px; background: var(--cyan); color: var(--ink); cursor: pointer;
+    font: 800 16.5px/1 var(--display); letter-spacing: 1.2px; text-transform: uppercase; box-shadow: 0 5px 0 var(--cyan-d), 0 0 28px rgba(74,227,255,.35); transition: transform .12s var(--out), box-shadow .12s var(--out); }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--cyan-d); }
+  .btn:disabled { opacity: .5; cursor: default; transform: none; }
+  details summary { cursor: pointer; list-style: none; display: inline-flex; align-items: baseline; gap: 8px; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: '>'; font: 700 13px/1 var(--mono); color: var(--cyan); transition: transform .15s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  details.adv { margin-top: 14px; }
+  details.adv summary { font: 500 12.5px/1.3 var(--mono); color: var(--muted); }
+  .adv p { margin: 10px 0 8px; font-size: 13.5px; color: var(--muted); }
+  .adv input { margin-top: 8px; height: 44px; font-size: 13px; }
+
+  /* ── sections ── */
+  h2 { margin: 36px 0 12px; display: flex; align-items: baseline; gap: 10px; font: 800 21px/1.15 var(--display); letter-spacing: .8px; text-transform: uppercase; }
+  h2::before { content: '//'; font: 700 14px/1 var(--mono); color: var(--cyan); }
+  h2 small { font: 700 12px/1 var(--mono); letter-spacing: .5px; color: var(--dim); }
   .muted { color: var(--muted); }
-  .lang button { background: none; border: 0; color: var(--muted); cursor: pointer; font: inherit; padding: 2px 4px; }
-  .lang button[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-top: 16px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  input, textarea { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: inherit; }
-  input { flex: 1 1 160px; min-width: 0; }
-  textarea { width: 100%; min-height: 120px; font-family: var(--mono); font-size: 12px; }
-  button.primary { background: var(--accent); color: #041018; border: 0; border-radius: 8px; padding: 10px 18px; font: inherit; font-weight: 600; cursor: pointer; }
-  button.primary:disabled { opacity: .5; cursor: default; }
-  details summary { cursor: pointer; color: var(--muted); margin-top: 12px; }
-  ol.steps { padding-left: 20px; margin: 8px 0 0; color: var(--muted); font-size: 13px; }
-  ol.steps code, .mono { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
-  .banner { border-radius: 10px; padding: 14px 16px; font-weight: 600; margin-top: 16px; }
-  .banner.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
-  .banner.bad { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
-  .banner.info { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
-  ul.checks { list-style: none; padding: 0; margin: 0; }
-  ul.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .rise { animation: rise .45s var(--out) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  #out { scroll-margin-top: 12px; }
+  #out.still .rise, #out.still ul.checks li, #out.still .verdict .ico { animation: none; }
+
+  /* ── verdict ── */
+  .verdict { --vc: var(--cyan); --vd: var(--cyan-d); position: relative; overflow: hidden; margin-top: 20px; border-radius: 18px; padding: 20px 22px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 18px; align-items: center;
+    background: var(--deep); border: 1px solid var(--vd); box-shadow: inset 0 0 60px color-mix(in srgb, var(--vc) 9%, transparent), 0 0 36px color-mix(in srgb, var(--vc) 14%, transparent); }
+  .verdict.ok { --vc: var(--green); --vd: var(--green-d); } .verdict.bad { --vc: var(--red); --vd: var(--red-d); } .verdict.wait { --vc: var(--gold); --vd: var(--gold-d); }
+  .verdict .ico { grid-row: span 2; width: 60px; height: 60px; border-radius: 16px; background: var(--vc); color: var(--ink); display: grid; place-items: center; font: 900 30px/1 var(--display); box-shadow: 0 5px 0 var(--vd); animation: pop .5s var(--spring) both; }
+  @keyframes pop { from { transform: scale(.2) rotate(-25deg); opacity: 0; } }
+  .verdict b { align-self: end; font: 900 clamp(24px, 6vw, 36px)/1 var(--display); letter-spacing: 1px; text-transform: uppercase; color: var(--vc); text-shadow: 0 0 24px color-mix(in srgb, var(--vc) 45%, transparent); }
+  .verdict .sub { align-self: start; font-size: 14px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+  .verdict .cd { display: block; margin-top: 6px; font: 700 13px/1.3 var(--mono); color: var(--gold); }
+  .verdict.sweep::after { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--vc) 30%, transparent), transparent); animation: sweep 1s .15s var(--out) both; pointer-events: none; }
+  @keyframes sweep { to { left: 100%; } }
+  .spin { grid-row: span 2; width: 30px; height: 30px; margin: 0 15px; border-radius: 50%; border: 4px solid var(--line2); border-top-color: var(--cyan); animation: sp .8s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  .verdict.load b { font-size: 19px; color: var(--text); text-shadow: none; }
+
+  /* ── raffle head + stats ── */
+  .rhead { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .rhead .num { padding: 7px 10px; border-radius: 9px; background: var(--neon); color: var(--ink); font: 800 13px/1 var(--mono); letter-spacing: .5px; white-space: nowrap; }
+  .rhead .ttl { font: 800 21px/1.2 var(--display); letter-spacing: .5px; flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+  .pill { padding: 5px 8px; border-radius: 7px; font: 700 10.5px/1.1 var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line2); white-space: nowrap; }
+  .pill.done { color: var(--green); border-color: var(--green-d); background: rgba(77,255,160,.08); }
+  .pill.wait { color: var(--gold); border-color: var(--gold-d); background: rgba(255,207,74,.08); }
+  .stats { margin-top: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .stats.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; min-width: 0; }
+  .stat b { display: block; font: 900 27px/1.05 var(--display); letter-spacing: .5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--neon); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stats.two .stat b { font-size: 19px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
+  .stat span { display: block; margin-top: 6px; font: 700 10.5px/1.3 var(--mono); letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+  .stat a { color: inherit; text-decoration: none; }
+
+  /* ── you ── */
+  .you { margin-top: 12px; border: 1px solid var(--cyan-d); background: color-mix(in srgb, var(--cyan) 7%, var(--surface)); border-radius: 16px; padding: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; align-items: center; box-shadow: 0 0 30px rgba(74,227,255,.08); }
+  .you .tag { grid-row: span 2; padding: 11px 13px; border-radius: 12px; background: var(--cyan); color: var(--ink); text-align: center; box-shadow: 0 4px 0 var(--cyan-d); }
+  .you .tag small { display: block; font: 800 10px/1 var(--mono); letter-spacing: 1.4px; }
+  .you .tag b { display: block; margin-top: 4px; font: 900 19px/1 var(--display); color: var(--ink); }
+  .you .line { font-size: 14.5px; line-height: 1.4; color: var(--muted); }
+  .you .line b { color: var(--text); font-family: var(--mono); }
+  .bar { height: 10px; border-radius: 5px; background: var(--deep); border: 1px solid var(--line2); overflow: hidden; }
+  .bar i { display: block; height: 100%; min-width: 4px; border-radius: 5px; background: var(--neon); }
+  .you .won { grid-column: 1 / -1; padding: 9px 12px; border-radius: 10px; font-size: 14px; background: var(--deep); border: 1px solid var(--line); color: var(--muted); overflow-wrap: anywhere; }
+  .you .won.yes { background: rgba(255,207,74,.1); border-color: var(--gold-d); color: var(--gold); font-weight: 700; }
+
+  /* ── formula: seed + drand = key ── */
+  .formula { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: stretch; }
+  .half { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--c); border-radius: 16px; padding: 14px; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+  .half.dim { opacity: .55; }
+  .half h3 { margin: 0; display: flex; align-items: center; gap: 9px; font: 800 15px/1.1 var(--display); letter-spacing: 1px; text-transform: uppercase; }
+  .half h3 i { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, transparent); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); color: var(--c); }
+  .half h3 svg { width: 16px; height: 16px; }
+  .half p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .op { align-self: center; font: 800 20px/1 var(--mono); color: var(--dim); }
+  .kv { min-width: 0; }
+  .kv > span { display: block; font: 700 10px/1.2 var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--dim); margin-bottom: 5px; }
+  .hash { display: block; width: 100%; text-align: left; background: var(--deep); border: 1px dashed var(--line2); border-radius: 9px; padding: 7px 9px; cursor: pointer; font: 500 11px/1.5 var(--mono); color: var(--text); overflow-wrap: anywhere; position: relative; text-decoration: none; transition: border-color .15s; }
+  .hash:hover { border-color: var(--cyan); }
+  .hash.sealed { cursor: default; color: var(--dim); letter-spacing: 2px; } .hash.sealed:hover { border-color: var(--line2); }
+  .hash.copied { border-color: var(--green); border-style: solid; }
+  .hash.copied::after { content: attr(data-ok); position: absolute; right: 6px; top: -9px; padding: 2px 6px; border-radius: 5px; background: var(--green); color: var(--ink); font: 800 9px/1.3 var(--mono); letter-spacing: 1px; }
+
+  /* ── timeline ── */
+  .tl { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; margin-top: 10px; background: var(--deep); border: 1px solid var(--line2); border-radius: 16px; padding: 14px 16px; }
+  .tl .n b { display: block; font: 800 13.5px/1.2 var(--display); letter-spacing: .8px; text-transform: uppercase; }
+  .tl .n span { display: block; margin-top: 4px; font: 500 11px/1.4 var(--mono); color: var(--muted); }
+  .tl .gap i { display: inline-block; font-style: normal; margin-left: 4px; }
+  .tl .gap { padding: 5px 9px; border-radius: 7px; border: 1px solid var(--cyan-d); background: rgba(74,227,255,.08); font: 700 11.5px/1 var(--mono); color: var(--cyan); white-space: nowrap; }
+
+  /* ── checks (terminal) ── */
+  .term.flat { box-shadow: none; }
+  ul.checks { list-style: none; margin: 0; padding: 4px 14px; }
+  ul.checks li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 11px 0; border-bottom: 1px dashed var(--line); animation: rise .4s var(--out) both; }
   ul.checks li:last-child { border-bottom: 0; }
-  .i-ok { color: var(--ok); } .i-bad { color: var(--bad); } .i-warn { color: var(--warn); } .i-info { color: var(--muted); }
-  .detail { display: block; color: var(--muted); font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
-  .table-wrap { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; font-size: 13px; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  th { color: var(--muted); font-weight: 500; }
-  td.prize { white-space: normal; }
-  tr.me td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
-  .participants { max-height: 320px; overflow-y: auto; }
-  a { color: var(--accent); }
-  footer { margin-top: 40px; font-size: 13px; }
+  .ci { align-self: start; height: 22px; border-radius: 6px; display: grid; place-items: center; font: 800 10.5px/1 var(--mono); letter-spacing: .5px; color: var(--ink); }
+  .ci.ok { background: var(--green); } .ci.bad { background: var(--red); } .ci.warn { background: var(--gold); } .ci.info { background: none; color: var(--dim); border: 1px solid var(--line2); }
+  ul.checks .t { font-size: 14px; line-height: 1.45; }
+  ul.checks .d { display: block; margin-top: 3px; font: 500 11px/1.5 var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+
+  /* ── winners ── */
+  .list { padding: 6px; }
+  .colhint { display: flex; justify-content: flex-end; padding: 8px 42px 4px 0; font: 700 10px/1 var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+  .wrow { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 22px; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 11px; }
+  .wrow:nth-child(even) { background: rgba(255,255,255,.022); }
+  .wrow.me { background: rgba(74,227,255,.12); box-shadow: inset 0 0 0 1px var(--cyan); }
+  .wrow .n { height: 30px; border-radius: 8px; background: var(--deep); border: 1px solid var(--line2); display: grid; place-items: center; font: 700 12px/1 var(--mono); color: var(--muted); }
+  .wrow .p { min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .wrow .p em { font-style: normal; margin-left: 7px; padding: 2px 5px; border-radius: 5px; background: var(--cyan); color: var(--ink); font: 800 9.5px/1 var(--mono); letter-spacing: 1px; vertical-align: 2px; }
+  .wrow .u { text-align: right; font: 500 13px/1.3 var(--mono); color: var(--text); }
+  .wrow .u small { display: block; font-size: 10.5px; color: var(--red); }
+  .wrow .m { font: 800 15px/1 var(--mono); text-align: center; color: var(--green); } .wrow .m.bad { color: var(--red); }
+
+  /* ── ticket list ── */
+  details.tix { margin-top: 14px; }
+  details.tix > summary { font: 700 12.5px/1 var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--text); padding: 6px 0; }
+  .tlist { margin-top: 10px; max-height: 340px; overflow-y: auto; padding: 8px 10px; }
+  .trow { display: grid; grid-template-columns: 74px minmax(0, 1fr) 52px 54px; gap: 10px; align-items: center; padding: 5px 6px; border-radius: 7px; font: 500 12px/1.3 var(--mono); }
+  .trow.me { background: rgba(74,227,255,.14); box-shadow: inset 0 0 0 1px var(--cyan-d); }
+  .trow .c { text-align: right; color: var(--cyan); } .trow .pc { text-align: right; color: var(--dim); }
+
+  /* ── how it works ── */
+  .steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; counter-reset: s; margin: 0; padding: 0; list-style: none; }
+  .steps li { counter-increment: s; position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 15px 15px 15px 62px; font-size: 14px; line-height: 1.55; color: var(--muted); min-width: 0; }
+  .steps li::before { content: counter(s); position: absolute; left: 14px; top: 14px; width: 36px; height: 36px; border-radius: 10px; background: var(--c); color: var(--ink); display: grid; place-items: center; font: 900 19px/1 var(--display); box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 45%, #000); }
+  .steps li:nth-child(6n+1) { --c: var(--cyan); } .steps li:nth-child(6n+2) { --c: var(--pink); } .steps li:nth-child(6n+3) { --c: var(--gold); } .steps li:nth-child(6n+4) { --c: var(--violet); } .steps li:nth-child(6n+5) { --c: var(--green); } .steps li:nth-child(6n+6) { --c: var(--dim); }
+  .steps li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .steps code { font: 500 12px/1.4 var(--mono); color: var(--text); background: var(--deep); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
+
+  footer { margin: 46px 0 0; padding: 22px 0 calc(40px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); font: 500 12.5px/1.6 var(--mono); color: var(--dim); display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; }
+  footer a { overflow-wrap: anywhere; }
+
+  @media (max-width: 800px) {
+    .hero { padding-bottom: 88px; }
+    .hero-main { grid-template-columns: minmax(0, 1fr); margin-top: 26px; }
+    .hero-art { position: absolute; right: -6px; top: 26px; }
+    .hero-art .term { display: none; }
+    .coin { position: static; display: block; width: 84px; height: 84px; }
+    .eyebrow { font-size: 11px; letter-spacing: 1px; align-items: flex-start; }
+    h1 { max-width: calc(100% - 76px); }
+    .fields { grid-template-columns: minmax(0, 1fr); }
+    .btn { width: 100%; height: 54px; }
+    input, textarea { font-size: 16px; }  /* < 16px makes iOS zoom the page on focus */
+    textarea { font-size: 13px; }
+    .formula { grid-template-columns: minmax(0, 1fr); }
+    .op { justify-self: center; }
+    .tl { grid-template-columns: minmax(0, 1fr); }
+    .tl .gap { justify-self: start; } .tl .gap i { transform: rotate(90deg); }
+    .steps { grid-template-columns: minmax(0, 1fr); }
+    .colhint { display: none; }
+  }
+  @media (max-width: 560px) {
+    .brand span { display: none; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat b { font-size: 24px; }
+    .verdict { padding: 16px; gap: 4px 14px; }
+    .verdict .ico { width: 50px; height: 50px; font-size: 25px; border-radius: 14px; }
+    .spin { margin: 0 10px; }
+    ul.checks { padding: 2px 12px; } ul.checks li { grid-template-columns: 42px minmax(0, 1fr); gap: 10px; }
+    .trow { grid-template-columns: 66px minmax(0, 1fr) 46px 48px; gap: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Hak Me Raffle Verifier</h1>
-    <div class="lang"><button data-lang="en">EN</button><button data-lang="ru">RU</button><button data-lang="ua">UA</button></div>
-  </header>
-  <p class="muted" data-i18n="intro"></p>
 
-  <div class="panel">
-    <div class="row">
-      <input id="contest" autocomplete="off" spellcheck="false" data-i18n-ph="contestph" aria-label="Raffle number or seed hash">
-      <button class="primary" id="run" data-i18n="verify"></button>
+<header class="hero">
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand"><img src="./assets/logo.webp" alt="" width="42" height="42"><b>Hak Me</b><span>verifier</span></div>
+      <div class="seg lang" role="group" aria-label="Language"><button data-lang="en">EN</button><button data-lang="ru">RU</button><button data-lang="ua">UA</button></div>
     </div>
-    <div class="row" style="margin-top:8px">
-      <input id="me" inputmode="numeric" data-i18n-ph="meph" aria-label="Your user id">
-    </div>
-    <details>
-      <summary data-i18n="advanced"></summary>
-      <p class="muted" data-i18n="pasteHint"></p>
-      <textarea id="json" spellcheck="false" placeholder='{"contestId": 12, "drawSeed": "…", …}'></textarea>
-      <div class="row" style="margin-top:8px">
-        <input id="api" value="https://api.redeyedlabs.com" aria-label="API base URL">
+    <div class="hero-main">
+      <div>
+        <span class="eyebrow" data-i18n="eyebrow"></span>
+        <h1 data-i18n-html="h1"></h1>
+        <p class="lead" data-i18n="intro"></p>
       </div>
+      <div class="hero-art" aria-hidden="true">
+        <img class="coin" src="./assets/trophy.webp" alt="" width="96" height="96">
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>verify.py — hakme</span></div>
+          <div class="log" id="heroLog"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="panel form">
+    <div class="fields">
+      <label class="f"><span data-i18n="lContest"></span><input id="contest" autocomplete="off" autocapitalize="off" spellcheck="false" data-i18n-ph="contestph"></label>
+      <label class="f"><span data-i18n="lMe"></span><input id="me" inputmode="numeric" autocomplete="off" data-i18n-ph="meph"></label>
+      <button class="btn" id="run" data-i18n="verify"></button>
+    </div>
+    <details class="adv">
+      <summary data-i18n="advanced"></summary>
+      <p data-i18n="pasteHint"></p>
+      <textarea id="json" spellcheck="false" placeholder='{"contestId": 12, "drawSeed": "…", …}' aria-label="Fairness JSON"></textarea>
+      <input id="api" value="https://api.redeyedlabs.com" aria-label="API base URL" spellcheck="false" autocapitalize="off">
     </details>
   </div>
 
-  <div id="out"></div>
+  <div id="out" aria-live="polite"></div>
 
   <h2 data-i18n="howTitle"></h2>
   <ol class="steps" id="steps"></ol>
 
-  <footer class="muted">
-    <span data-i18n="source"></span>
-    <a href="https://github.com/RedeyedDev/hakme-raffle-verifier">github.com/RedeyedDev/hakme-raffle-verifier</a>.
-    <span data-i18n="sourceTail"></span>
+  <footer>
+    <span><span data-i18n="source"></span> <a href="https://github.com/RedeyedDev/hakme-raffle-verifier">github.com/RedeyedDev/hakme-raffle-verifier</a>. <span data-i18n="sourceTail"></span></span>
+    <span>MIT</span>
   </footer>
 </main>
 
@@ -103,22 +305,33 @@ const CLOSE_MARGIN_SEC = 30;
 
 const I18N = {
   en: {
+    eyebrow: 'open source · runs in your browser', h1: 'Raffle <em>verifier</em>',
     intro: 'Every Hak Me raffle can be recomputed from public data. This page fetches the draw data from the game API and the randomness beacon straight from drand, then re-runs the draw in your browser. The source is open, so you can read it, save it, or run it offline.',
-    contestph: 'Raffle # or seed hash', verify: 'Verify', meph: 'Your user id (optional, to find your tickets)', advanced: 'Advanced: paste data / change API',
+    lContest: 'Raffle', lMe: 'Your id', contestph: 'Raffle # or seed hash', verify: 'Verify', meph: 'optional', advanced: 'Advanced: paste data / change API',
     pasteHint: 'Paste a saved /contests/:id/fairness response to verify it without contacting the game API.',
     howTitle: 'How the draw works',
     steps: [
       'Before the raffle opens, the server picks a secret <code>seed</code> and publishes <code>sha256(seed)</code>, the commitment. After that the seed can’t be swapped without it showing.',
-      'When sales close, the draw is pinned to a <a href="https://drand.love">drand</a> quicknet round: the first round at least 30 s after closing. drand is run by the League of Entropy. Every round is a threshold BLS signature, so nobody can predict it or forge it, the game included.',
+      'When sales close, the draw is pinned to a <a href="https://drand.love" target="_blank" rel="noopener">drand</a> quicknet round: the first round at least 30 s after closing. drand is run by the League of Entropy. Every round is a threshold BLS signature, so nobody can predict it or forge it, the game included.',
       'Draw key = <code>HMAC-SHA256(seed, drandRandomness)</code>. Neither half alone decides anything: the seed was fixed before sales opened, and the beacon didn’t exist until after they closed.',
       'Ticket list = <code>[[userId, tickets], …]</code> sorted by userId. Its hash is <code>sha256(JSON.stringify(list))</code>.',
       'For prize <code>i</code>: <code>HMAC-SHA256(key, "contestId:i:ticketListHash")</code>. The first 4 bytes are read as a uint32, divided by 2³² and multiplied by the tickets remaining. That gives a position in the weighted list. The winner burns one ticket.',
       'Raffles drawn before the beacon shipped use the seed alone as the key (commit-reveal only).',
     ],
     source: 'Source:', sourceTail: 'There’s also a standard-library Python version, verify.py.',
-    loading: 'Fetching data…', notDrawn: 'This raffle isn’t drawn yet.', commitment: 'Seed commitment, published before the start',
-    pinned: 'drand round pinned for this draw', notPinned: 'The drand round is pinned when sales close.',
-    allOk: 'All checks passed. The draw is exactly reproducible.', someBad: 'Mismatch. See the ✗ lines below.',
+    loading: 'Recomputing the draw…', loadingSub: 'Fetching the draw data and the drand round',
+    vOk: 'Verified', vOkSub: 'All checks passed. The draw is exactly reproducible.',
+    vBad: 'Mismatch', vBadSub: 'Something doesn’t add up. See the FAIL lines below.',
+    vWait: 'Not drawn yet', vWaitSub: 'The seed is sealed until the draw. Save the commitment below and come back after it.',
+    vErr: 'Error', endsIn: 'Sales close in {t}', closed: 'Sales are closed, the draw is about to run.',
+    stDone: 'Drawn', stWait: 'Waiting for the draw', sPlayers: 'Players', sTickets: 'Tickets', sPrizes: 'Prizes drawn', sRound: 'drand round', sCloses: 'Sales close', sNone: 'not pinned yet',
+    fTitle: 'Two halves of the draw key',
+    seed: 'Server seed', seedSub: 'Fixed before sales opened. Its hash was public all along.', commitment: 'Commitment · sha256(seed)', seedRev: 'Seed, revealed after the draw', seedSealed: 'Sealed until the draw',
+    drand: 'drand beacon', drandSub: 'Published only after sales closed. Nobody could know it earlier.', round: 'Round', randomness: 'Randomness', notPinned: 'The round is pinned when sales close.',
+    drandLegacy: 'This raffle was drawn before the beacon shipped.',
+    key: 'Draw key', keySub: 'HMAC-SHA256(seed, randomness). Every winner is derived from it.', keyLegacy: 'Seed only (commit-reveal).', keyLater: 'Appears after the draw.',
+    tlClosed: 'Sales closed', tlRound: 'drand round out', tlDrawn: 'Draw ran', copy: 'COPIED',
+    checks: 'Checks',
     cSeed: 'sha256(seed) equals the commitment published before the start',
     cBeaconSig: 'drand round {r}: BLS signature is valid for this round (checked against the League of Entropy public key)',
     cBeaconSigSkip: 'BLS check skipped: the crypto library couldn’t load (open this page over https). randomness = sha256(signature) is still checked.',
@@ -127,29 +340,42 @@ const I18N = {
     cLegacy: 'No drand round: this raffle was drawn before the beacon shipped (seed-only commit-reveal).',
     cTickets: 'Ticket list hash matches ({p} players, {t} tickets)',
     cWinners: 'All {n} winners recomputed and match', cWinnersBad: '{n} of {total} winners don’t match',
-    winners: 'Winners', thPrize: 'Prize', thRecomputed: 'Recomputed', thAnnounced: 'Announced',
-    you: 'You: #{id}, {t} tickets out of {total}. Your chance at the first prize was {pct}%.', youNone: 'User #{id} had no tickets in this raffle.',
-    participants: 'Ticket list', error: 'Error: ',
+    winners: 'Winners', colHint: 'Recomputed here = announced', noWinners: 'Nobody bought tickets, so there are no winners.', announced: 'announced', youTag: 'YOU',
+    you: '<b>{t}</b> of {total} tickets. Your chance at the first prize was <b>{pct}%</b>.', youNone: 'User #{id} had no tickets in this raffle.',
+    youWon: 'You won: {list}', youLost: 'No prize this time.',
+    participants: 'Ticket list',
     badInput: 'Enter a raffle number or a 64-character seed hash.', hashNotFound: 'No raffle has this seed hash. Check that you copied it in full.',
-    foundByHash: 'Found by seed hash: raffle #{id}',
+    notFound: 'There is no raffle #{id}.', netErr: 'Couldn’t reach the server. Check your connection and try again.', badJson: 'The pasted text isn’t valid JSON.',
+    foundByHash: 'Found by seed hash', techId: 'Raffle id: the contestId value in the pick formula',
   },
   ru: {
+    eyebrow: 'открытый код · считает твой браузер', h1: 'Проверка <em>раффла</em>',
     intro: 'Любой раффл Hak Me можно пересчитать по публичным данным. Страница берёт данные розыгрыша из API игры, а маяк случайности — напрямую у drand, и заново проводит розыгрыш в твоём браузере. Код открыт: его можно прочитать, сохранить или запустить офлайн.',
-    contestph: 'Номер раффла или хеш сида', verify: 'Проверить', meph: 'Твой id (необязательно — чтобы найти свои билеты)', advanced: 'Дополнительно: вставить данные / сменить API',
+    lContest: 'Раффл', lMe: 'Твой id', contestph: 'Номер раффла или хеш сида', verify: 'Проверить', meph: 'необязательно', advanced: 'Дополнительно: вставить данные / сменить API',
     pasteHint: 'Вставь сохранённый ответ /contests/:id/fairness — проверка пройдёт без обращения к API игры.',
     howTitle: 'Как устроен розыгрыш',
     steps: [
       'До открытия раффла сервер выбирает секретный <code>seed</code> и публикует <code>sha256(seed)</code> — commitment. После этого подменить сид незаметно нельзя.',
-      'При закрытии продаж за розыгрышем закрепляется раунд <a href="https://drand.love">drand</a> quicknet — первый, который выйдет не раньше чем через 30 с после закрытия. drand ведёт League of Entropy; каждый раунд — пороговая BLS-подпись, её нельзя ни предсказать, ни подделать, в том числе игре.',
+      'При закрытии продаж за розыгрышем закрепляется раунд <a href="https://drand.love" target="_blank" rel="noopener">drand</a> quicknet — первый, который выйдет не раньше чем через 30 с после закрытия. drand ведёт League of Entropy; каждый раунд — пороговая BLS-подпись, её нельзя ни предсказать, ни подделать, в том числе игре.',
       'Ключ розыгрыша = <code>HMAC-SHA256(seed, drandRandomness)</code>. Ни одна половина сама ничего не решает: сид зафиксирован до начала продаж, маяка не существовало до их конца.',
       'Список билетов = <code>[[userId, билетов], …]</code>, отсортированный по userId. Его хеш — <code>sha256(JSON.stringify(list))</code>.',
       'Для приза <code>i</code>: <code>HMAC-SHA256(ключ, "contestId:i:ticketListHash")</code>. Первые 4 байта читаются как uint32, делятся на 2³² и умножаются на число оставшихся билетов — получается позиция во взвешенном списке. У победителя сгорает 1 билет.',
       'Раффлы, разыгранные до появления маяка, используют ключом сам сид (только commit-reveal).',
     ],
     source: 'Исходники:', sourceTail: 'Там же есть версия на Python без зависимостей — verify.py.',
-    loading: 'Загружаю данные…', notDrawn: 'Этот раффл ещё не разыгран.', commitment: 'Commitment сида, опубликован до старта',
-    pinned: 'Закреплённый раунд drand', notPinned: 'Раунд drand закрепится при закрытии продаж.',
-    allOk: 'Все проверки пройдены. Розыгрыш воспроизводится один в один.', someBad: 'Есть расхождение — смотри строки с ✗.',
+    loading: 'Пересчитываю розыгрыш…', loadingSub: 'Загружаю данные розыгрыша и раунд drand',
+    vOk: 'Всё сходится', vOkSub: 'Все проверки пройдены. Розыгрыш воспроизводится один в один.',
+    vBad: 'Не сходится', vBadSub: 'Есть расхождение — смотри строки с FAIL ниже.',
+    vWait: 'Ещё не разыгран', vWaitSub: 'Сид запечатан до розыгрыша. Сохрани commitment ниже и возвращайся после него.',
+    vErr: 'Ошибка', endsIn: 'Продажи закроются через {t}', closed: 'Продажи закрыты, розыгрыш вот-вот пройдёт.',
+    stDone: 'Разыгран', stWait: 'Ждёт розыгрыша', sPlayers: 'Игроков', sTickets: 'Билетов', sPrizes: 'Призов разыграно', sRound: 'Раунд drand', sCloses: 'Закрытие продаж', sNone: 'ещё не закреплён',
+    fTitle: 'Две половины ключа розыгрыша',
+    seed: 'Сид сервера', seedSub: 'Зафиксирован до начала продаж. Его хеш был опубликован с самого старта.', commitment: 'Commitment · sha256(seed)', seedRev: 'Сид, раскрыт после розыгрыша', seedSealed: 'Запечатан до розыгрыша',
+    drand: 'Маяк drand', drandSub: 'Вышел только после закрытия продаж. Раньше его не знал никто.', round: 'Раунд', randomness: 'Случайность', notPinned: 'Раунд закрепится при закрытии продаж.',
+    drandLegacy: 'Этот раффл разыгран до появления маяка.',
+    key: 'Ключ розыгрыша', keySub: 'HMAC-SHA256(seed, randomness). Из него выводится каждый победитель.', keyLegacy: 'Только сид (commit-reveal).', keyLater: 'Появится после розыгрыша.',
+    tlClosed: 'Продажи закрыты', tlRound: 'Вышел раунд drand', tlDrawn: 'Розыгрыш проведён', copy: 'СКОПИРОВАНО',
+    checks: 'Проверки',
     cSeed: 'sha256(seed) совпадает с commitment, опубликованным до старта',
     cBeaconSig: 'Раунд drand {r}: BLS-подпись валидна для этого раунда (проверено ключом League of Entropy)',
     cBeaconSigSkip: 'BLS-проверка пропущена: криптобиблиотека не загрузилась (открой страницу по https). randomness = sha256(подписи) всё равно проверяется.',
@@ -158,29 +384,42 @@ const I18N = {
     cLegacy: 'Раунда drand нет: раффл разыгран до появления маяка (commit-reveal только сида).',
     cTickets: 'Хеш списка билетов совпадает ({p} игроков, {t} билетов)',
     cWinners: 'Все {n} победителей пересчитаны и совпадают', cWinnersBad: 'Не совпали {n} из {total} победителей',
-    winners: 'Победители', thPrize: 'Приз', thRecomputed: 'Пересчитано', thAnnounced: 'Объявлено',
-    you: 'Ты: #{id}, {t} билетов из {total}. Шанс на первый приз был {pct}%.', youNone: 'У #{id} не было билетов в этом раффле.',
-    participants: 'Список билетов', error: 'Ошибка: ',
+    winners: 'Победители', colHint: 'Пересчитано здесь = объявлено', noWinners: 'Билеты никто не покупал — победителей нет.', announced: 'объявлено', youTag: 'ТЫ',
+    you: '<b>{t}</b> из {total} билетов. Шанс на первый приз был <b>{pct}%</b>.', youNone: 'У #{id} не было билетов в этом раффле.',
+    youWon: 'Ты выиграл: {list}', youLost: 'В этот раз без приза.',
+    participants: 'Список билетов',
     badInput: 'Введи номер раффла или хеш сида из 64 символов.', hashNotFound: 'Раффла с таким хешем сида нет. Проверь, что скопировал его целиком.',
-    foundByHash: 'Найден по хешу сида: раффл #{id}',
+    notFound: 'Раффла №{id} нет.', netErr: 'Не удалось связаться с сервером. Проверь интернет и попробуй ещё раз.', badJson: 'Вставленный текст — не корректный JSON.',
+    foundByHash: 'Найден по хешу сида', techId: 'Id раффла — значение contestId в формуле выбора',
   },
   ua: {
+    eyebrow: 'відкритий код · рахує твій браузер', h1: 'Перевірка <em>раффлу</em>',
     intro: 'Будь-який раффл Hak Me можна перерахувати за публічними даними. Сторінка бере дані розіграшу з API гри, а маяк випадковості — напряму в drand, і заново проводить розіграш у твоєму браузері. Код відкритий: його можна прочитати, зберегти або запустити офлайн.',
-    contestph: 'Номер раффлу або хеш сіду', verify: 'Перевірити', meph: 'Твій id (необовʼязково — щоб знайти свої квитки)', advanced: 'Додатково: вставити дані / змінити API',
+    lContest: 'Раффл', lMe: 'Твій id', contestph: 'Номер раффлу або хеш сіду', verify: 'Перевірити', meph: 'необовʼязково', advanced: 'Додатково: вставити дані / змінити API',
     pasteHint: 'Встав збережену відповідь /contests/:id/fairness — перевірка пройде без звернення до API гри.',
     howTitle: 'Як влаштований розіграш',
     steps: [
       'До відкриття раффлу сервер обирає секретний <code>seed</code> і публікує <code>sha256(seed)</code> — commitment. Після цього непомітно підмінити сід неможливо.',
-      'Під час закриття продажів за розіграшем закріплюється раунд <a href="https://drand.love">drand</a> quicknet — перший, що вийде не раніше ніж через 30 с після закриття. drand веде League of Entropy; кожен раунд — пороговий BLS-підпис, його неможливо ні передбачити, ні підробити, зокрема й грі.',
+      'Під час закриття продажів за розіграшем закріплюється раунд <a href="https://drand.love" target="_blank" rel="noopener">drand</a> quicknet — перший, що вийде не раніше ніж через 30 с після закриття. drand веде League of Entropy; кожен раунд — пороговий BLS-підпис, його неможливо ні передбачити, ні підробити, зокрема й грі.',
       'Ключ розіграшу = <code>HMAC-SHA256(seed, drandRandomness)</code>. Жодна половина сама нічого не вирішує: сід зафіксовано до початку продажів, маяка не існувало до їх кінця.',
       'Список квитків = <code>[[userId, квитків], …]</code>, відсортований за userId. Його хеш — <code>sha256(JSON.stringify(list))</code>.',
       'Для призу <code>i</code>: <code>HMAC-SHA256(ключ, "contestId:i:ticketListHash")</code>. Перші 4 байти читаються як uint32, діляться на 2³² і множаться на кількість квитків, що залишилися, — виходить позиція у зваженому списку. У переможця згорає 1 квиток.',
       'Раффли, розіграні до появи маяка, використовують ключем сам сід (лише commit-reveal).',
     ],
     source: 'Вихідний код:', sourceTail: 'Там же є версія на Python без залежностей — verify.py.',
-    loading: 'Завантажую дані…', notDrawn: 'Цей раффл ще не розіграно.', commitment: 'Commitment сіду, опублікований до старту',
-    pinned: 'Закріплений раунд drand', notPinned: 'Раунд drand закріпиться під час закриття продажів.',
-    allOk: 'Усі перевірки пройдено. Розіграш відтворюється один в один.', someBad: 'Є розбіжність — дивись рядки з ✗.',
+    loading: 'Перераховую розіграш…', loadingSub: 'Завантажую дані розіграшу та раунд drand',
+    vOk: 'Усе сходиться', vOkSub: 'Усі перевірки пройдено. Розіграш відтворюється один в один.',
+    vBad: 'Не сходиться', vBadSub: 'Є розбіжність — дивись рядки з FAIL нижче.',
+    vWait: 'Ще не розіграно', vWaitSub: 'Сід запечатано до розіграшу. Збережи commitment нижче й повертайся після нього.',
+    vErr: 'Помилка', endsIn: 'Продажі закриються через {t}', closed: 'Продажі закрито, розіграш от-от відбудеться.',
+    stDone: 'Розіграно', stWait: 'Чекає на розіграш', sPlayers: 'Гравців', sTickets: 'Квитків', sPrizes: 'Призів розіграно', sRound: 'Раунд drand', sCloses: 'Закриття продажів', sNone: 'ще не закріплено',
+    fTitle: 'Дві половини ключа розіграшу',
+    seed: 'Сід сервера', seedSub: 'Зафіксований до початку продажів. Його хеш був опублікований із самого старту.', commitment: 'Commitment · sha256(seed)', seedRev: 'Сід, розкритий після розіграшу', seedSealed: 'Запечатаний до розіграшу',
+    drand: 'Маяк drand', drandSub: 'Вийшов лише після закриття продажів. Раніше його не знав ніхто.', round: 'Раунд', randomness: 'Випадковість', notPinned: 'Раунд закріпиться під час закриття продажів.',
+    drandLegacy: 'Цей раффл розіграно до появи маяка.',
+    key: 'Ключ розіграшу', keySub: 'HMAC-SHA256(seed, randomness). З нього виводиться кожен переможець.', keyLegacy: 'Лише сід (commit-reveal).', keyLater: 'Зʼявиться після розіграшу.',
+    tlClosed: 'Продажі закрито', tlRound: 'Вийшов раунд drand', tlDrawn: 'Розіграш проведено', copy: 'СКОПІЙОВАНО',
+    checks: 'Перевірки',
     cSeed: 'sha256(seed) збігається з commitment, опублікованим до старту',
     cBeaconSig: 'Раунд drand {r}: BLS-підпис валідний для цього раунду (перевірено ключем League of Entropy)',
     cBeaconSigSkip: 'BLS-перевірку пропущено: криптобібліотека не завантажилася (відкрий сторінку через https). randomness = sha256(підпису) все одно перевіряється.',
@@ -189,27 +428,34 @@ const I18N = {
     cLegacy: 'Раунду drand немає: раффл розіграно до появи маяка (commit-reveal лише сіду).',
     cTickets: 'Хеш списку квитків збігається ({p} гравців, {t} квитків)',
     cWinners: 'Усіх {n} переможців перераховано, вони збігаються', cWinnersBad: 'Не збіглися {n} з {total} переможців',
-    winners: 'Переможці', thPrize: 'Приз', thRecomputed: 'Перераховано', thAnnounced: 'Оголошено',
-    you: 'Ти: #{id}, {t} квитків із {total}. Шанс на перший приз був {pct}%.', youNone: 'У #{id} не було квитків у цьому раффлі.',
-    participants: 'Список квитків', error: 'Помилка: ',
+    winners: 'Переможці', colHint: 'Перераховано тут = оголошено', noWinners: 'Квитків ніхто не купував — переможців немає.', announced: 'оголошено', youTag: 'ТИ',
+    you: '<b>{t}</b> із {total} квитків. Шанс на перший приз був <b>{pct}%</b>.', youNone: 'У #{id} не було квитків у цьому раффлі.',
+    youWon: 'Ти виграв: {list}', youLost: 'Цього разу без призу.',
+    participants: 'Список квитків',
     badInput: 'Введи номер раффлу або хеш сіду з 64 символів.', hashNotFound: 'Раффлу з таким хешем сіду немає. Перевір, що скопіював його повністю.',
-    foundByHash: 'Знайдено за хешем сіду: раффл #{id}',
+    notFound: 'Раффлу №{id} немає.', netErr: 'Не вдалося звʼязатися із сервером. Перевір інтернет і спробуй ще раз.', badJson: 'Вставлений текст — не коректний JSON.',
+    foundByHash: 'Знайдено за хешем сіду', techId: 'Id раффлу — значення contestId у формулі вибору',
   },
 };
 
-const LANGS = { en: 'en', ru: 'ru', ua: 'uk', uk: 'uk' };
+const qs = new URLSearchParams(location.search);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LANGS = { en: 'en', ru: 'ru', ua: 'uk' };
 let lang = (() => {
   // English unless explicitly chosen; no auto-detect from the browser language.
-  const q = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+  const q = (qs.get('lang') || '').toLowerCase().slice(0, 2);
   return q === 'uk' ? 'ua' : q in I18N ? q : 'en';
 })();
 const t = (k, vars = {}) => String(I18N[lang][k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? '');
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (n) => Number(n).toLocaleString(LANGS[lang]);
+const dt = (v) => new Date(v).toLocaleString(LANGS[lang], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: 'UTC' }) + ' UTC';
 
 function applyLang() {
   document.documentElement.lang = LANGS[lang];
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
   document.querySelectorAll('.lang button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
   $('steps').innerHTML = I18N[lang].steps.map((s) => `<li>${s}</li>`).join('');
@@ -243,8 +489,11 @@ async function verifyBls(beacon) {
   }
 }
 
-async function fetchJson(url) {
-  const r = await fetch(url);
+// A failed fetch (offline, CORS, DNS) surfaces as a bare TypeError; give it a readable message.
+async function fetchJson(url, notFound) {
+  let r;
+  try { r = await fetch(url); } catch { throw new Error(t('netErr')); }
+  if (r.status === 404 && notFound) throw new Error(notFound);
   if (!r.ok) throw new Error(`${url} → HTTP ${r.status}`);
   return r.json();
 }
@@ -255,49 +504,54 @@ async function fetchBeacon(round) {
   }
   throw last;
 }
+const roundTimeSec = (round) => DRAND.genesis + (Number(round) - 1) * DRAND.period;
+const roundUrl = (round) => `${DRAND.relays[0]}/${DRAND.chainHash}/public/${round}`;
 
 // ── verification ──────────────────────────────────────────────────────
+// Checks carry an i18n key + vars, not text, so switching the language re-renders them.
 async function verify(data) {
   const checks = [];
-  const add = (status, text, detail) => checks.push({ status, text, detail });
+  const add = (status, key, vars, detail) => checks.push({ status, key, vars, detail });
   const seed = data.drawSeed;
 
   const seedHash = hex(await sha256(enc.encode(seed)));
-  add(seedHash === String(data.drawSeedHash).toLowerCase() ? 'ok' : 'bad', t('cSeed'), seedHash);
+  add(seedHash === String(data.drawSeedHash).toLowerCase() ? 'ok' : 'bad', 'cSeed', {}, seedHash);
 
   let drawKey = seed;
+  let timing = null;
   if (data.drandRound) {
     const beacon = await fetchBeacon(data.drandRound);
     const sigOk = Number(beacon.round) === Number(data.drandRound) ? await verifyBls(beacon) : false;
-    if (sigOk === null) add('warn', t('cBeaconSigSkip'));
-    else add(sigOk ? 'ok' : 'bad', t('cBeaconSig', { r: data.drandRound }), `${DRAND.relays[0]}/${DRAND.chainHash}/public/${data.drandRound}`);
+    if (sigOk === null) add('warn', 'cBeaconSigSkip');
+    else add(sigOk ? 'ok' : 'bad', 'cBeaconSig', { r: data.drandRound }, roundUrl(data.drandRound));
     const rand = hex(await sha256(unhex(beacon.signature)));
-    add(rand === beacon.randomness ? 'ok' : 'bad', t('cBeaconRand'), rand);
-    add(beacon.randomness === data.drandRandomness ? 'ok' : 'bad', t('cBeaconMatch'));
-    const roundTime = DRAND.genesis + (Number(data.drandRound) - 1) * DRAND.period;
+    add(rand === beacon.randomness ? 'ok' : 'bad', 'cBeaconRand', {}, rand);
+    add(beacon.randomness === data.drandRandomness ? 'ok' : 'bad', 'cBeaconMatch');
+    const roundTime = roundTimeSec(data.drandRound);
     const closeGap = Math.round(roundTime - Date.parse(data.endAt) / 1000);
-    add(closeGap >= CLOSE_MARGIN_SEC ? 'ok' : 'bad', t('cTiming', { d: closeGap, m: CLOSE_MARGIN_SEC }), new Date(roundTime * 1000).toISOString());
+    add(closeGap >= CLOSE_MARGIN_SEC ? 'ok' : 'bad', 'cTiming', { d: closeGap, m: CLOSE_MARGIN_SEC }, new Date(roundTime * 1000).toISOString());
+    timing = { roundTime, closeGap, drawGap: null };
     if (data.drawnAt) {
       const drawGap = Math.round(Date.parse(data.drawnAt) / 1000 - roundTime);
-      add(drawGap >= 0 ? 'ok' : 'bad', t('cDrawn', { d: drawGap }));
+      add(drawGap >= 0 ? 'ok' : 'bad', 'cDrawn', { d: drawGap });
+      timing.drawGap = drawGap;
     }
     drawKey = hex(await hmac(seed, beacon.randomness));
   } else {
-    add('info', t('cLegacy'));
+    add('info', 'cLegacy');
   }
 
-  const entries = data.participants
+  const entries = (data.participants || [])
     .map((p) => (Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p.userId), Number(p.ticketCount)]))
     .filter((e) => e[1] > 0)
     .sort((a, b) => a[0] - b[0]);
   const snapshot = entries.map((e) => [...e]);
   const totalTickets = entries.reduce((s, e) => s + e[1], 0);
   const ticketHash = hex(await sha256(enc.encode(JSON.stringify(entries))));
-  add(ticketHash === String(data.ticketListHash).toLowerCase() ? 'ok' : 'bad',
-    t('cTickets', { p: entries.length, t: totalTickets }), ticketHash);
+  add(ticketHash === String(data.ticketListHash).toLowerCase() ? 'ok' : 'bad', 'cTickets', { p: entries.length, t: totalTickets }, ticketHash);
 
   const rows = [];
-  for (const w of data.winners) {
+  for (const w of data.winners || []) {
     if (!entries.length) { rows.push({ w, uid: null }); continue; }
     const h = await hmac(drawKey, `${data.contestId}:${w.drawIndex}:${ticketHash}`);
     const num = new DataView(h.buffer).getUint32(0);
@@ -310,72 +564,151 @@ async function verify(data) {
     if (entries[idx][1] <= 0) entries.splice(idx, 1);
   }
   const mismatches = rows.filter((r) => r.uid !== Number(r.w.userId)).length;
-  if (rows.length) {
-    add(mismatches ? 'bad' : 'ok', mismatches ? t('cWinnersBad', { n: mismatches, total: rows.length }) : t('cWinners', { n: rows.length }));
-  }
+  if (rows.length) add(mismatches ? 'bad' : 'ok', mismatches ? 'cWinnersBad' : 'cWinners', { n: mismatches || rows.length, total: rows.length });
 
-  return { checks, rows, snapshot, totalTickets, ok: checks.every((c) => c.status !== 'bad') };
+  return { checks, rows, snapshot, totalTickets, drawKey, timing, ok: checks.every((c) => c.status !== 'bad') };
 }
 
 // ── rendering ─────────────────────────────────────────────────────────
 let lastRender = null;
-const ICON = { ok: ['✓', 'i-ok'], bad: ['✗', 'i-bad'], warn: ['!', 'i-warn'], info: ['·', 'i-info'] };
+let lookedUpByHash = false;
+let countdownTimer = null;
+const BADGE = { ok: 'OK', bad: 'FAIL', warn: 'SKIP', info: 'INFO' };
+const SVG = (d) => `<i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg></i>`;
+const ICO = {
+  lock: SVG('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  beacon: SVG('<circle cx="12" cy="12" r="1.6"/><path d="M8.1 15.9a5.5 5.5 0 0 1 0-7.8M15.9 8.1a5.5 5.5 0 0 1 0 7.8M5 19a9.9 9.9 0 0 1 0-14M19 5a9.9 9.9 0 0 1 0 14"/>'),
+  key: SVG('<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M13.5 9.5l2 2"/>'),
+};
+
+const hashBtn = (label, value) => `<div class="kv"><span>${esc(label)}</span><button type="button" class="hash" data-copy="${esc(value)}" data-ok="${esc(t('copy'))}">${esc(value)}</button></div>`;
+const verdict = (cls, ico, title, sub) => `<div class="verdict ${cls} rise">${ico}<b>${esc(title)}</b><span class="sub">${sub}</span></div>`;
+const icoBox = (ch) => `<div class="ico">${ch}</div>`;
+const stat = (value, label) => `<div class="stat"><b>${value}</b><span>${esc(label)}</span></div>`;
+const roundLink = (r) => `<a href="${roundUrl(r)}" target="_blank" rel="noopener">${esc(r)}</a>`;
+const prizeName = (w) => w.displayName || `#${w.prizeId}`;
+
+function head(data, drawn) {
+  return `<div class="rhead rise">
+    <span class="num" title="${esc(t('techId'))}">ID ${esc(data.contestId)}</span><span class="ttl">${esc(data.title || '')}</span>
+    ${lookedUpByHash ? `<span class="pill">${esc(t('foundByHash'))}</span>` : ''}
+    <span class="pill ${drawn ? 'done' : 'wait'}">${esc(t(drawn ? 'stDone' : 'stWait'))}</span></div>`;
+}
+
+function formula(data, res) {
+  const drawn = !!res;
+  const beacon = !!data.drandRound;
+  const seedHalf = `<div class="half" style="--c:var(--cyan)"><h3>${ICO.lock}${esc(t('seed'))}</h3><p>${esc(t('seedSub'))}</p>
+    ${hashBtn(t('commitment'), data.drawSeedHash)}
+    ${drawn ? hashBtn(t('seedRev'), data.drawSeed) : `<div class="kv"><span>${esc(t('seedSealed'))}</span><div class="hash sealed">••••••••••••••••••••••••</div></div>`}</div>`;
+  const drandHalf = `<div class="half ${drawn && !beacon ? 'dim' : ''}" style="--c:var(--pink)"><h3>${ICO.beacon}${esc(t('drand'))}</h3>
+    <p>${esc(drawn && !beacon ? t('drandLegacy') : beacon ? t('drandSub') : t('notPinned'))}</p>
+    ${beacon ? `<div class="kv"><span>${esc(t('round'))} · ${esc(dt(roundTimeSec(data.drandRound) * 1000))}</span><a class="hash" href="${roundUrl(data.drandRound)}" target="_blank" rel="noopener">#${esc(data.drandRound)} ↗</a></div>` : ''}
+    ${beacon && data.drandRandomness ? hashBtn(t('randomness'), data.drandRandomness) : ''}</div>`;
+  const keyHalf = `<div class="half" style="--c:var(--gold)"><h3>${ICO.key}${esc(t('key'))}</h3>
+    <p>${esc(!drawn ? t('keyLater') : beacon ? t('keySub') : t('keyLegacy'))}</p>
+    ${drawn ? hashBtn(beacon ? 'HMAC-SHA256' : 'seed', res.drawKey) : ''}</div>`;
+  return `<h2 class="rise">${esc(t('fTitle'))}</h2><div class="formula rise">${seedHalf}<div class="op">+</div>${drandHalf}<div class="op">=</div>${keyHalf}</div>`;
+}
+
+function fmtLeft(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  const p = (n) => String(n).padStart(2, '0');
+  return (d ? `${d}d ` : '') + `${p(h)}:${p(m)}:${p(s % 60)}`;
+}
+
+// Re-renders (language switch, typing an id) must not replay the entrance animations.
+function paint(html, first) {
+  $('out').classList.toggle('still', !first);
+  $('out').innerHTML = html;
+}
+function reveal() {
+  const out = $('out');
+  if (out.getBoundingClientRect().top > innerHeight * 0.55) out.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+}
 
 function renderPending(data) {
+  let first = true;
   lastRender = () => {
-    $('out').innerHTML = `
-      <div class="banner info">${esc(t('notDrawn'))}</div>
-      <div class="panel">
-        <strong>#${esc(data.contestId)} ${esc(data.title || '')}</strong>
-        <ul class="checks">
-        <li><span class="i-info">·</span><span>${esc(t('commitment'))}<span class="detail">${esc(data.drawSeedHash)}</span></span></li>
-        <li><span class="i-info">·</span><span>${data.drandRound
-          ? `${esc(t('pinned'))}: <a href="${DRAND.relays[0]}/${DRAND.chainHash}/public/${data.drandRound}">#${esc(data.drandRound)}</a>`
-          : esc(t('notPinned'))}</span></li>
-      </ul></div>${foundNote(data)}`;
+    clearInterval(countdownTimer);
+    const endMs = data.endAt ? Date.parse(data.endAt) : null;
+    const left = () => (endMs && endMs > Date.now() ? t('endsIn', { t: fmtLeft(endMs - Date.now()) }) : t('closed'));
+    paint(`
+      ${verdict('wait', icoBox('⏳'), t('vWait'), `${esc(t('vWaitSub'))}<span class="cd" id="cd">${esc(left())}</span>`)}
+      ${head(data, false)}
+      <div class="stats two rise">
+        ${stat(data.endAt ? esc(new Date(data.endAt).toLocaleString(LANGS[lang], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })) : '—', t('sCloses'))}
+        ${stat(data.drandRound ? roundLink(data.drandRound) : '—', data.drandRound ? t('sRound') : `${t('sRound')}: ${t('sNone')}`)}
+      </div>
+      ${formula(data, null)}`, first);
+    first = false;
+    if (endMs) countdownTimer = setInterval(() => { const el = $('cd'); if (el) el.textContent = left(); }, 1000);
   };
   lastRender();
 }
 
-let lookedUpByHash = false;
-const foundNote = (data) => (lookedUpByHash ? `<p class="muted">${esc(t('foundByHash', { id: data.contestId }))}</p>` : '');
-
 function renderResult(data, res) {
+  let first = true;
   lastRender = () => {
+    clearInterval(countdownTimer);
     const me = Number($('me').value) || null;
     const mine = me ? res.snapshot.find((e) => e[0] === me) : null;
-    const youLine = me
-      ? `<p>${esc(mine
-          ? t('you', { id: me, t: mine[1], total: res.totalTickets, pct: ((mine[1] / res.totalTickets) * 100).toFixed(2) })
-          : t('youNone', { id: me }))}</p>`
-      : '';
-    $('out').innerHTML = `
-      <div class="banner ${res.ok ? 'ok' : 'bad'}">${esc(res.ok ? t('allOk') : t('someBad'))}</div>
-      <div class="panel">
-        <strong>#${esc(data.contestId)} ${esc(data.title || '')}</strong>
-        <ul class="checks">${res.checks.map((c) => `
-          <li><span class="${ICON[c.status][1]}">${ICON[c.status][0]}</span>
-          <span>${esc(c.text)}${c.detail ? `<span class="detail">${esc(c.detail)}</span>` : ''}</span></li>`).join('')}
+    const myWins = me ? res.rows.filter((r) => Number(r.w.userId) === me) : [];
+    const maxT = Math.max(1, ...res.snapshot.map((e) => e[1]));
+    const pct = (n) => ((n / res.totalTickets) * 100);
+    const youBlock = !me ? '' : `<div class="you rise">
+        <div class="tag"><small>${esc(t('youTag'))}</small><b>#${esc(me)}</b></div>
+        ${mine
+          ? `<div class="line">${t('you', { t: nf(mine[1]), total: nf(res.totalTickets), pct: pct(mine[1]).toFixed(2) })}</div>
+             <div class="bar"><i style="width:${pct(mine[1]).toFixed(2)}%"></i></div>
+             <div class="won ${myWins.length ? 'yes' : ''}">${myWins.length ? `🏆 ${esc(t('youWon', { list: myWins.map((r) => prizeName(r.w)).join(', ') }))}` : esc(t('youLost'))}</div>`
+          : `<div class="line" style="grid-row:span 2">${esc(t('youNone', { id: me }))}</div>`}
+      </div>`;
+    const tm = res.timing;
+    const timeline = !tm ? '' : `<div class="tl rise">
+        <div class="n"><b>${esc(t('tlClosed'))}</b><span>${esc(dt(data.endAt))}</span></div>
+        <div class="gap">+${nf(tm.closeGap)} s<i>→</i></div>
+        <div class="n"><b>${esc(t('tlRound'))}</b><span>#${esc(data.drandRound)} · ${esc(dt(tm.roundTime * 1000))}</span></div>
+        <div class="gap">${tm.drawGap == null ? '' : `+${nf(tm.drawGap)} s`}<i>→</i></div>
+        <div class="n"><b>${esc(t('tlDrawn'))}</b><span>${data.drawnAt ? esc(dt(data.drawnAt)) : '—'}</span></div>
+      </div>`;
+    const passed = res.checks.filter((c) => c.status === 'ok').length;
+    const counted = res.checks.filter((c) => c.status !== 'info').length;
+    paint(`
+      ${res.ok ? verdict(`ok ${first ? 'sweep' : ''}`, icoBox('✓'), t('vOk'), esc(t('vOkSub'))) : verdict('bad', icoBox('✗'), t('vBad'), esc(t('vBadSub')))}
+      ${head(data, true)}
+      <div class="stats rise">
+        ${stat(nf(res.snapshot.length), t('sPlayers'))}${stat(nf(res.totalTickets), t('sTickets'))}${stat(nf(res.rows.length), t('sPrizes'))}
+        ${stat(data.drandRound ? roundLink(data.drandRound) : '—', t('sRound'))}
+      </div>
+      ${youBlock}
+      ${formula(data, res)}
+      ${timeline}
+      <h2 class="rise">${esc(t('checks'))} <small>${passed}/${counted}</small></h2>
+      <div class="term flat rise">
+        <div class="term-bar"><i></i><i></i><i></i><span>verify.log</span><em>${passed}/${counted} OK</em></div>
+        <ul class="checks">${res.checks.map((c, i) => `
+          <li style="animation-delay:${first ? i * 70 : 0}ms"><span class="ci ${c.status}">${BADGE[c.status]}</span>
+          <span class="t">${esc(t(c.key, c.vars))}${c.detail ? `<span class="d">${esc(c.detail)}</span>` : ''}</span></li>`).join('')}
         </ul>
       </div>
-      ${foundNote(data)}
-      <h2>${esc(t('winners'))}</h2>
-      ${youLine}
-      <div class="panel table-wrap"><table>
-        <thead><tr><th>#</th><th>${esc(t('thPrize'))}</th><th>${esc(t('thRecomputed'))}</th><th>${esc(t('thAnnounced'))}</th><th></th></tr></thead>
-        <tbody>${res.rows.map((r) => {
-          const ok = r.uid === Number(r.w.userId);
-          return `<tr class="${me && Number(r.w.userId) === me ? 'me' : ''}">
-            <td>${r.w.drawIndex}</td><td class="prize">${esc(r.w.displayName || r.w.prizeId)}</td>
-            <td class="mono">#${esc(r.uid ?? '—')}</td><td class="mono">#${esc(r.w.userId)}</td>
-            <td class="${ok ? 'i-ok' : 'i-bad'}">${ok ? '✓' : '✗'}</td></tr>`;
-        }).join('')}</tbody>
-      </table></div>
-      <details><summary>${esc(t('participants'))} (${res.snapshot.length})</summary>
-        <div class="panel participants table-wrap"><table><tbody>${res.snapshot.map(([u, c]) =>
-          `<tr class="${u === me ? 'me' : ''}"><td class="mono">#${u}</td><td class="mono">×${c}</td></tr>`).join('')}
-        </tbody></table></div>
-      </details>`;
+      <h2 class="rise">${esc(t('winners'))} <small>${res.rows.length}</small></h2>
+      ${res.rows.length ? `<div class="panel rise" style="padding:0"><div class="colhint">${esc(t('colHint'))}</div><div class="list">${res.rows.map((r) => {
+        const ok = r.uid === Number(r.w.userId);
+        const isMe = me && Number(r.w.userId) === me;
+        return `<div class="wrow ${isMe ? 'me' : ''}">
+          <span class="n">${esc(r.w.drawIndex)}</span>
+          <span class="p">${esc(prizeName(r.w))}${isMe ? `<em>${esc(t('youTag'))}</em>` : ''}</span>
+          <span class="u">#${esc(r.uid ?? '—')}${ok ? '' : `<small>${esc(t('announced'))} #${esc(r.w.userId)}</small>`}</span>
+          <span class="m ${ok ? '' : 'bad'}">${ok ? '✓' : '✗'}</span></div>`;
+      }).join('')}</div></div>` : `<div class="panel rise muted">${esc(t('noWinners'))}</div>`}
+      <details class="tix rise"><summary>${esc(t('participants'))} · ${nf(res.snapshot.length)}</summary>
+        <div class="panel tlist">${res.snapshot.map(([u, c]) => `
+          <div class="trow ${u === me ? 'me' : ''}"><span>#${u}</span><span class="bar"><i style="width:${(c / maxT) * 100}%"></i></span><span class="c">×${nf(c)}</span><span class="pc">${pct(c).toFixed(1)}%</span></div>`).join('')}
+        </div>
+      </details>`, first);
+    first = false;
   };
   lastRender();
 }
@@ -383,31 +716,30 @@ function renderResult(data, res) {
 async function run() {
   const btn = $('run');
   btn.disabled = true;
-  $('out').innerHTML = `<div class="banner info">${esc(t('loading'))}</div>`;
+  clearInterval(countdownTimer);
+  lastRender = null;
+  paint(verdict('load', '<div class="spin"></div>', t('loading'), esc(t('loadingSub'))), true);
   try {
     let data;
     lookedUpByHash = false;
     const pasted = $('json').value.trim();
     if (pasted) {
-      data = JSON.parse(pasted);
+      try { data = JSON.parse(pasted); } catch { throw new Error(t('badJson')); }
     } else {
-      const q = $('contest').value.trim().replace(/^#/, '');
-      const api = $('api').value.replace(/\/$/, '');
+      const q = $('contest').value.trim().replace(/^[#№]\s*/, '');
+      const api = $('api').value.trim().replace(/\/$/, '');
       const url = new URL(location.href);
       url.searchParams.delete('contest');
       url.searchParams.delete('hash');
       if (/^[0-9a-f]{64}$/i.test(q)) {
         url.searchParams.set('hash', q.toLowerCase());
         history.replaceState(null, '', url);
-        const r = await fetch(`${api}/contests/fairness/by-hash/${q.toLowerCase()}`);
-        if (r.status === 404) throw new Error(t('hashNotFound'));
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        data = await r.json();
+        data = await fetchJson(`${api}/contests/fairness/by-hash/${q.toLowerCase()}`, t('hashNotFound'));
         lookedUpByHash = true;
       } else if (/^\d+$/.test(q)) {
         url.searchParams.set('contest', q);
         history.replaceState(null, '', url);
-        data = await fetchJson(`${api}/contests/${q}/fairness`);
+        data = await fetchJson(`${api}/contests/${q}/fairness`, t('notFound', { id: q }));
       } else {
         throw new Error(t('badInput'));
       }
@@ -416,20 +748,65 @@ async function run() {
     else renderResult(data, await verify(data));
   } catch (e) {
     lastRender = null;
-    $('out').innerHTML = `<div class="banner bad">${esc(t('error'))}${esc(e.message)}</div>`;
+    paint(verdict('bad', icoBox('!'), t('vErr'), esc(e.message)), true);
   } finally {
     btn.disabled = false;
+    reveal();
   }
 }
 
-document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; applyLang(); }));
+document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('click', () => {
+  lang = b.dataset.lang;
+  const url = new URL(location.href);
+  url.searchParams.set('lang', lang);
+  history.replaceState(null, '', url);
+  applyLang();
+}));
 $('run').addEventListener('click', run);
 $('contest').addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+$('me').addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
 $('me').addEventListener('input', () => lastRender && lastRender());
+$('out').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-copy]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); } catch { return; }
+  b.classList.add('copied');
+  setTimeout(() => b.classList.remove('copied'), 1400);
+});
 applyLang();
 loadBls();
 
-const qs = new URLSearchParams(location.search);
+// ── hero: terminal log + hex rain (decoration only) ───────────────────
+const LOG = [['$ sha256(seed)', 'd'], ['> == commitment ✓', ''], ['$ drand --round R --verify-bls', 'd'], ['> signature valid ✓', ''], ['$ hmac(seed, randomness)', 'd'], ['> draw key derived', 'p'], ['$ recompute --winners', 'd'], ['> all winners match ✓', 'y']];
+(function heroLog() {
+  const el = $('heroLog'); let i = 0; const lines = [];
+  const push = () => { lines.push(LOG[i++ % LOG.length]); if (lines.length > 4) lines.shift(); el.innerHTML = lines.map(([s, c]) => `<div class="${c}">${s}</div>`).join(''); };
+  push(); push(); push(); push();
+  if (!still) setInterval(push, 1400);
+})();
+(function rain() {
+  const cv = $('rain'), cx = cv.getContext('2d');
+  if (still) return;
+  const CH = '0123456789abcdef';
+  let cols = [], w = 0, h = 0, seen = true, last = 0;
+  const size = () => { const r = cv.getBoundingClientRect(); w = cv.width = r.width; h = cv.height = r.height; cols = Array.from({ length: Math.ceil(w / 18) }, () => Math.random() * -40); };
+  const frame = (now) => {
+    if (!seen) return;
+    requestAnimationFrame(frame);
+    if (now - last < 70) return; last = now;
+    cx.fillStyle = 'rgba(11,12,18,.16)'; cx.fillRect(0, 0, w, h);
+    cx.font = '700 14px JetBrains Mono, monospace';
+    cols.forEach((y, i) => {
+      cx.fillStyle = i % 5 === 0 ? '#e761ff' : i % 3 === 0 ? '#4ae3ff' : '#4dffa0';
+      cx.fillText(CH[Math.floor(Math.random() * CH.length)], i * 18, y * 18);
+      cols[i] = y * 18 > h && Math.random() > .96 ? 0 : y + 1;
+    });
+  };
+  size(); addEventListener('resize', size);
+  new IntersectionObserver((es) => { const was = seen; seen = es[0].isIntersecting; if (seen && !was) requestAnimationFrame(frame); }).observe(cv);
+  requestAnimationFrame(frame);
+})();
+
 if (qs.get('me')) $('me').value = qs.get('me');
 const preset = qs.get('hash') || qs.get('contest');
 if (preset) { $('contest').value = preset; run(); }

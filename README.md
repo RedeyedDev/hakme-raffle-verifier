@@ -50,6 +50,7 @@ drand beacons are fetched directly from the drand relays (`api.drand.sh`, `api2.
 ## Files
 
 - `index.html`: the browser verifier. Plain ES module, no build step, uses WebCrypto for SHA-256/HMAC.
+- `assets/`: logo, favicon and the hero picture. The fonts (Tektur, JetBrains Mono) load from Google Fonts; without them the page falls back to system fonts and works the same.
 - `vendor/noble-bls12-381.js`: [`@noble/curves`](https://github.com/paulmillr/noble-curves) 1.9.1 (with `@noble/hashes` 1.8.0), bundled with esbuild so the page doesn't depend on a CDN. It's used only for the BLS check. To rebuild it and compare:
   ```bash
   npm i @noble/curves@1.9.1 esbuild
