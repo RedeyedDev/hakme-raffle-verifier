@@ -178,7 +178,8 @@
 
   /* ── winners ── */
   .list { padding: 6px; }
-  .colhint { display: flex; justify-content: flex-end; padding: 8px 42px 4px 0; font: 700 10px/1 var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+  .colhint { display: flex; justify-content: space-between; gap: 16px; padding: 10px 42px 4px 16px; font: 700 10px/1.4 var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+  .colhint .r { text-align: right; white-space: nowrap; }
   .wrow { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 22px; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 11px; }
   .wrow:nth-child(even) { background: rgba(255,255,255,.022); }
   .wrow.me { background: rgba(74,227,255,.12); box-shadow: inset 0 0 0 1px var(--cyan); }
@@ -225,7 +226,7 @@
     .tl { grid-template-columns: minmax(0, 1fr); }
     .tl .gap { justify-self: start; } .tl .gap i { transform: rotate(90deg); }
     .steps { grid-template-columns: minmax(0, 1fr); }
-    .colhint { display: none; }
+    .colhint { padding-right: 16px; } .colhint .r { display: none; }
   }
   @media (max-width: 560px) {
     .brand span { display: none; }
@@ -340,8 +341,8 @@ const I18N = {
     cLegacy: 'No drand round: this raffle was drawn before the beacon shipped (seed-only commit-reveal).',
     cTickets: 'Ticket list hash matches ({p} players, {t} tickets)',
     cWinners: 'All {n} winners recomputed and match', cWinnersBad: '{n} of {total} winners don’t match',
-    winners: 'Winners', colHint: 'Recomputed here = announced', noWinners: 'Nobody bought tickets, so there are no winners.', announced: 'announced', youTag: 'YOU',
-    you: '<b>{t}</b> of {total} tickets. Your chance at the first prize was <b>{pct}%</b>.', youNone: 'User #{id} had no tickets in this raffle.',
+    winners: 'Winners', orderHint: 'Main prize first · the number is the draw index i, the main prize is drawn last', colHint: 'Recomputed here = announced', noWinners: 'Nobody bought tickets, so there are no winners.', announced: 'announced', youTag: 'YOU',
+    you: '<b>{t}</b> of {total} tickets, that’s <b>{pct}%</b> of all tickets.', youNone: 'User #{id} had no tickets in this raffle.',
     youWon: 'You won: {list}', youLost: 'No prize this time.',
     participants: 'Ticket list',
     badInput: 'Enter a raffle number or a 64-character seed hash.', hashNotFound: 'No raffle has this seed hash. Check that you copied it in full.',
@@ -384,8 +385,8 @@ const I18N = {
     cLegacy: 'Раунда drand нет: раффл разыгран до появления маяка (commit-reveal только сида).',
     cTickets: 'Хеш списка билетов совпадает ({p} игроков, {t} билетов)',
     cWinners: 'Все {n} победителей пересчитаны и совпадают', cWinnersBad: 'Не совпали {n} из {total} победителей',
-    winners: 'Победители', colHint: 'Пересчитано здесь = объявлено', noWinners: 'Билеты никто не покупал — победителей нет.', announced: 'объявлено', youTag: 'ТЫ',
-    you: '<b>{t}</b> из {total} билетов. Шанс на первый приз был <b>{pct}%</b>.', youNone: 'У #{id} не было билетов в этом раффле.',
+    winners: 'Победители', orderHint: 'Главный приз сверху · число — индекс розыгрыша i, главный приз разыгрывается последним', colHint: 'Пересчитано здесь = объявлено', noWinners: 'Билеты никто не покупал — победителей нет.', announced: 'объявлено', youTag: 'ТЫ',
+    you: '<b>{t}</b> из {total} билетов — это <b>{pct}%</b> всех билетов.', youNone: 'У #{id} не было билетов в этом раффле.',
     youWon: 'Ты выиграл: {list}', youLost: 'В этот раз без приза.',
     participants: 'Список билетов',
     badInput: 'Введи номер раффла или хеш сида из 64 символов.', hashNotFound: 'Раффла с таким хешем сида нет. Проверь, что скопировал его целиком.',
@@ -428,8 +429,8 @@ const I18N = {
     cLegacy: 'Раунду drand немає: раффл розіграно до появи маяка (commit-reveal лише сіду).',
     cTickets: 'Хеш списку квитків збігається ({p} гравців, {t} квитків)',
     cWinners: 'Усіх {n} переможців перераховано, вони збігаються', cWinnersBad: 'Не збіглися {n} з {total} переможців',
-    winners: 'Переможці', colHint: 'Перераховано тут = оголошено', noWinners: 'Квитків ніхто не купував — переможців немає.', announced: 'оголошено', youTag: 'ТИ',
-    you: '<b>{t}</b> із {total} квитків. Шанс на перший приз був <b>{pct}%</b>.', youNone: 'У #{id} не було квитків у цьому раффлі.',
+    winners: 'Переможці', orderHint: 'Головний приз зверху · число — індекс розіграшу i, головний приз розігрується останнім', colHint: 'Перераховано тут = оголошено', noWinners: 'Квитків ніхто не купував — переможців немає.', announced: 'оголошено', youTag: 'ТИ',
+    you: '<b>{t}</b> із {total} квитків — це <b>{pct}%</b> усіх квитків.', youNone: 'У #{id} не було квитків у цьому раффлі.',
     youWon: 'Ти виграв: {list}', youLost: 'Цього разу без призу.',
     participants: 'Список квитків',
     badInput: 'Введи номер раффлу або хеш сіду з 64 символів.', hashNotFound: 'Раффлу з таким хешем сіду немає. Перевір, що скопіював його повністю.',
@@ -654,7 +655,9 @@ function renderResult(data, res) {
     clearInterval(countdownTimer);
     const me = Number($('me').value) || null;
     const mine = me ? res.snapshot.find((e) => e[0] === me) : null;
-    const myWins = me ? res.rows.filter((r) => Number(r.w.userId) === me) : [];
+    // Shown main prize first, like in the game. The draw itself runs the other way, so the main prize has the highest draw index.
+    const shown = [...res.rows].sort((a, b) => b.w.drawIndex - a.w.drawIndex);
+    const myWins = me ? shown.filter((r) => Number(r.w.userId) === me) : [];
     const maxT = Math.max(1, ...res.snapshot.map((e) => e[1]));
     const pct = (n) => ((n / res.totalTickets) * 100);
     const youBlock = !me ? '' : `<div class="you rise">
@@ -694,7 +697,7 @@ function renderResult(data, res) {
         </ul>
       </div>
       <h2 class="rise">${esc(t('winners'))} <small>${res.rows.length}</small></h2>
-      ${res.rows.length ? `<div class="panel rise" style="padding:0"><div class="colhint">${esc(t('colHint'))}</div><div class="list">${res.rows.map((r) => {
+      ${res.rows.length ? `<div class="panel rise" style="padding:0"><div class="colhint"><span>${esc(t('orderHint'))}</span><span class="r">${esc(t('colHint'))}</span></div><div class="list">${shown.map((r) => {
         const ok = r.uid === Number(r.w.userId);
         const isMe = me && Number(r.w.userId) === me;
         return `<div class="wrow ${isMe ? 'me' : ''}">
